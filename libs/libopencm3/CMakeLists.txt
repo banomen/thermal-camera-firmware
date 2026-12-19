@@ -1,40 +1,36 @@
-message(CHECK_START "\tLibopencm3")
+# The part of libopencm3 used by this project, see README.md in this folder
+add_library(libopencm3 STATIC
+        lib/cm3/assert.c
+        lib/cm3/nvic.c
+        lib/cm3/systick.c
+        lib/cm3/vector.c
+        lib/stm32/common/desig_common_all.c
+        lib/stm32/common/desig_common_v1.c
+        lib/stm32/common/flash_common_all.c
+        lib/stm32/common/gpio_common_all.c
+        lib/stm32/common/gpio_common_f0234.c
+        lib/stm32/common/iwdg_common_all.c
+        lib/stm32/common/rcc_common_all.c
+        lib/stm32/common/st_usbfs_core.c
+        lib/stm32/common/usart_common_all.c
+        lib/stm32/common/usart_common_v2.c
+        lib/stm32/f3/rcc.c
+        lib/stm32/st_usbfs_v1.c
+        lib/usb/usb.c
+        lib/usb/usb_control.c
+        lib/usb/usb_standard.c
+)
 
-
-if(NOT DEVICE)
-  message(FATAL_ERROR "\t\tDevice must be defined at project level!\tExample: set(DEVICE stm32f407vg).")
+set(LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/ld/${DEVICE}.ld)
+if(NOT EXISTS ${LINKER_SCRIPT})
+    message(FATAL_ERROR "Unknown DEVICE ${DEVICE}: stm32f303cb or stm32f303vc is expected")
 endif()
 
+string(TOUPPER ${DEVICE} DEVICE_MACRO)
+set(CPU_FLAGS -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16)
 
-#===============================================================================
-include(FetchContent)
-FetchContent_Declare(llibopencm3
-  GIT_REPOSITORY https://github.com/libopencm3/libopencm3
-  GIT_TAG master
-)
-
-FetchContent_MakeAvailable(llibopencm3)
-FetchContent_GetProperties(llibopencm3)
-
-
-include(libopencm3_query.cmake) # Query defines and parameters based on DEVICE variable
-
-
-message(NOTICE "\t\tRun libopencm3 make")
-
-execute_process(COMMAND make TARGETS=${LOCM3_TARGET}
-    WORKING_DIRECTORY ${llibopencm3_SOURCE_DIR}
-)
-
-
-#===============================================================================
-add_library(libopencm3 INTERFACE)
-
-target_compile_definitions(libopencm3 INTERFACE ${LOCM3_DEVICE_DEFINES})
-target_compile_options(libopencm3 INTERFACE ${MCPU} ${MTHUMB} ${MFPU} ${MFLOAT_ABI})
-target_include_directories(libopencm3 INTERFACE  ${LOCM3_INCLUDE_DIR})
-target_link_libraries(libopencm3 INTERFACE ${LOCM3_STATIC_LIB_PREFIX}${LOCM3_DEVICE_SERIE}.a)
-target_link_options(libopencm3 INTERFACE -T${LOCM3_LINKER_GENERATED} ${MCPU} ${MTHUMB} ${MFPU} ${MFLOAT_ABI})
-
-
-message(CHECK_PASS "Done")
+target_include_directories(libopencm3 SYSTEM PUBLIC include)
+target_compile_definitions(libopencm3 PUBLIC STM32F3 STM32F3CCM ${DEVICE_MACRO})
+target_compile_options(libopencm3 PUBLIC ${CPU_FLAGS} PRIVATE -Os -w)
+target_link_options(libopencm3 INTERFACE ${CPU_FLAGS} -T${LINKER_SCRIPT})
+set_target_properties(libopencm3 PROPERTIES PREFIX "" INTERFACE_LINK_DEPENDS ${LINKER_SCRIPT})

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Builds the firmware and flashes it through the ST-LINK: ./flash [board | discovery]
+# Downloads portable CMake and Ninja once; CMake itself downloads the compiler and OpenOCD.
+set -e
+cd "$(dirname "$0")"
+TARGET="${1:-board}"
+
+case "$(uname -s)-$(uname -m)" in
+    MINGW*|MSYS*|CYGWIN*) exec cmd //c flash.cmd "$TARGET" ;;
+    Linux-x86_64)  PLATFORM=linux-x64
+        CMAKE_SHA=76870fcbef9c618bff4d61b4b4dfffd8780aef7ea46a8478b2c81936c14106b6
+        NINJA_SHA=e48e5ff6e3db4844670b74a7adc1270d8bc1dc661e2a36a134daa199a9b07c10 ;;
+    Linux-aarch64) PLATFORM=linux-arm64
+        CMAKE_SHA=23754f32bf524c4425eb5b85b995ba33360d29bfc5771aecad47b428e489efeb
+        NINJA_SHA=8a464d98e8845bbde0dfe04b170983bceba69cc00c3904940ab7cf3f3e7d295e ;;
+    Darwin-x86_64) PLATFORM=darwin-x64
+        CMAKE_SHA=f7666cbd5667e044bc849efabc0c4cc418956b59c9293d74b5c5bff802ade828
+        NINJA_SHA=09283520150f73da15afa7e20aa92bf72361614c352719c12228e9c226f14407 ;;
+    Darwin-arm64)  PLATFORM=darwin-arm64
+        CMAKE_SHA=c9881cde73aeb457cfafc6baac483e90b5e152a38256ebd812e3373b4009e9fa
+        NINJA_SHA=9a84d173c87d2666a4410fdfdd99e2ef8ea349ab036b27f9c691ce8b9273cdb8 ;;
+    *) echo "Неизвестная система: $(uname -sm)" >&2; exit 1 ;;
+esac
+
+fetch_tool() # name version sha256
+{
+    [ -f ".tools/$1/.version" ] && return
+    FILE="xpack-$1-$2-$PLATFORM.tar.gz"
+    echo "Скачивание $1 $2 (только при первом запуске)"
+    mkdir -p .tools
+    curl -fL --retry 3 -o ".tools/$FILE" "https://github.com/xpack-dev-tools/$1-xpack/releases/download/v$2/$FILE"
+    if command -v sha256sum >/dev/null; then SUM=$(sha256sum ".tools/$FILE"); else SUM=$(shasum -a 256 ".tools/$FILE"); fi
+    if [ "${SUM%% *}" != "$3" ]; then rm ".tools/$FILE"; echo "Контрольная сумма $FILE не совпала" >&2; exit 1; fi
+    rm -rf ".tools/$1" ".tools/xpack-$1-$2"
+    tar -xzf ".tools/$FILE" -C .tools
+    mv ".tools/xpack-$1-$2" ".tools/$1"
+    rm ".tools/$FILE"
+    echo "$2" > ".tools/$1/.version"
+}
+
+fetch_tool cmake 3.31.9-1 "$CMAKE_SHA"
+fetch_tool ninja-build 1.13.1-1 "$NINJA_SHA"
+
+PATH="$PWD/.tools/cmake/bin:$PWD/.tools/ninja-build/bin:$PATH"
+case "$TARGET" in
+    board)     DEVICE=stm32f303cb ;;
+    discovery) DEVICE=stm32f303vc ;;
+    *) echo "Неизвестная плата: $TARGET" >&2; exit 1 ;;
+esac
+
+if ! { cmake -S . -B "build/$TARGET" -G Ninja -DCMAKE_BUILD_TYPE=Debug "-DDEVICE=$DEVICE" && cmake --build "build/$TARGET" --target flash; }; then
+    echo "Прошивка не выполнена. Если сборка прошла, а OpenOCD не нашёл ST-LINK, проверьте кабель" >&2
+    echo "и права на USB (Linux: правила udev из .tools/openocd/openocd/contrib)." >&2
+    exit 1
+fi
+echo "Готово: прошивка записана, плата запущена."

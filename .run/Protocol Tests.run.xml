@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Protocol Tests" type="CMakeRunConfiguration" factoryName="Application" PROGRAM_PARAMS="firmware_packets.bin" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" WORKING_DIR="file://$CMakeCurrentBuildDir$" PASS_PARENT_ENVS_2="true" PROJECT_NAME="thermal_camera_firmware" TARGET_NAME="protocol_tests" CONFIG_NAME="Tests" RUN_TARGET_PROJECT_NAME="thermal_camera_firmware" RUN_TARGET_NAME="protocol_tests">
+    <method v="2">
+      <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
+    </method>
+  </configuration>
+</component>

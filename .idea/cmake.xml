@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CMakeSharedSettings">
+    <configurations>
+      <configuration PROFILE_NAME="Board" ENABLED="true" GENERATION_DIR="cmake-build-board" CONFIG_NAME="Debug" TOOLCHAIN_NAME="MinGW" GENERATION_OPTIONS="-G Ninja -DDEVICE=stm32f303cb" />
+      <configuration PROFILE_NAME="Discovery" ENABLED="true" GENERATION_DIR="cmake-build-discovery" CONFIG_NAME="Debug" TOOLCHAIN_NAME="MinGW" GENERATION_OPTIONS="-G Ninja -DDEVICE=stm32f303vc" />
+      <configuration PROFILE_NAME="Tests" ENABLED="true" GENERATION_DIR="cmake-build-tests" CONFIG_NAME="Debug" TOOLCHAIN_NAME="MinGW" GENERATION_OPTIONS="-G Ninja -DHOST_TESTS=ON" />
+    </configurations>
+  </component>
+</project>

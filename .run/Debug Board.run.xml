@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Debug Board" type="com.jetbrains.cidr.embedded.customgdbserver.type" factoryName="com.jetbrains.cidr.embedded.customgdbserver.factory" PROGRAM_PARAMS="-f &quot;$PROJECT_DIR$/openocd/openocd.cfg&quot;" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" WORKING_DIR="file://$PROJECT_DIR$" PASS_PARENT_ENVS_2="true" PROJECT_NAME="thermal_camera_firmware" TARGET_NAME="firmware" CONFIG_NAME="Board" version="1" RUN_TARGET_PROJECT_NAME="thermal_camera_firmware" RUN_TARGET_NAME="firmware">
+    <custom-gdb-server version="1" gdb-connect="tcp::3333" executable="$PROJECT_DIR$/.tools/openocd/bin/openocd.exe" warmup-ms="500" download-type="ALWAYS" reset-cmd="monitor reset halt" reset-type="AFTER_DOWNLOAD">
+      <debugger kind="GDB" isBundled="true" />
+    </custom-gdb-server>
+    <method v="2">
+      <option name="CLION.COMPOUND.BUILD" enabled="true" />
+    </method>
+  </configuration>
+</component>

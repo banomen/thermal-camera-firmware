@@ -1,107 +1,80 @@
-# Шаблон проекта программы для МК
+# Thermal Camera Firmware
 
-## Требуемые инструментальные средства:
+Прошивка платы тепловизионной подсистемы робота. Плата на STM32F303CBT6 принимает по UART кадры модуля
+GY-MCU90640 (датчик MLX90640, 32×24 пикселя), проверяет их и передаёт на ПК по USB или через ST-LINK.
 
-- arm-none-eabi-gcc
-- gdb-multiarch (arm-none-eabi-gdb)
-- make (make + ninja-build)
-- cmake
-- openocd
-- doxygen (для документирования программы)
+Программа для просмотра изображения: [thermal-viewer](https://github.com/banomen/thermal-viewer).
 
+Поддерживаются две платы:
 
-## Рекомендуемый редактор (IDE)
+| Название в проекте | Плата |
+|---|---|
+| `board` | плата подсистемы, STM32F303CB |
+| `discovery` | отладочная плата STM32F3DISCOVERY, STM32F303VC |
 
-Visual Studio Code c плагинами ():
+## Сборка и прошивка
 
-- C/C++;
-- CMake Tools;
-- Cortex-Debug.
+Ставить компилятор и OpenOCD не нужно: при первой сборке они скачиваются сами в папку `.tools`
+(около 330 МБ, после распаковки больше), нужен только интернет. Подключите плату через ST-LINK.
 
-## Настройка и сборка проекта
+**CLion.** Откройте папку проекта и в окне Open Project Wizard нажмите OK (CLion показывает его один раз для
+каждого нового проекта). Затем выберите конфигурацию и нажмите ▶ или 🐞:
 
-# Linux
+| Конфигурация | Что делает |
+|---|---|
+| Flash Board, Flash Discovery | собирает прошивку и записывает её в плату (▶) |
+| Debug Board, Debug Discovery | собирает, записывает и запускает отладку с точками останова (🐞) |
+| Protocol Tests | выполняет тест протоколов на ПК (▶) |
 
-## Настройка
+Остальные конфигурации в списке (`firmware`, `stm`, `flash` и другие) CLion создаёт сам, они не нужны.
 
-Откройте терминал в корневой папке проекта и выполните:
-
-```
-cmake -B build
-```
-
-Будет создана директория `build/` с файлами конфигурации.
-
-## Сборка проекта
-
-В том же терминале выполните:
+**Без IDE.** В Windows дважды щёлкните `flash.cmd` (плата подсистемы) или выполните в терминале
+(PowerShell, Linux, macOS):
 
 ```
-cmake --build build
+./flash board
+./flash discovery
 ```
 
-# Windows
+Единственное, что ставится вручную в Windows, – драйвер ST-LINK
+[STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html), если его ещё нет.
 
-## Настройка проекта (Configuration)
+## Если не получилось
 
-1. Откройте VS Code в корне проекта.
-2. Выполните в терминале:
+| Сообщение | Что сделать |
+|---|---|
+| `LIBUSB_ERROR_NOT_SUPPORTED`, `open failed` | установить драйвер ST-LINK и переподключить плату |
+| `LIBUSB_ERROR_ACCESS` | закрыть другую программу, которая использует ST-LINK (отладчик, STM32CubeProgrammer, Thermal Viewer) |
+| `The path to the project is too long` | перенести папку проекта ближе к корню диска, например в `C:\Projects` |
+| `UNEXPECTED idcode` | подключена другая плата или другой микроконтроллер |
 
-```
-cmake --preset debug
-```
+## Подключение модуля GY-MCU90640
 
-Команда создаст директорию:
+| Плата | Модуль |
+|---|---|
+| PA9 (USART1 TX) | RX |
+| PA10 (USART1 RX) | TX |
+| питание и GND | VCC и GND |
 
-```
-build/debug
-```
+Скорость UART модуля плата подбирает сама.
 
-и сгенерирует файлы сборки согласно пресету `debug`.
+## Светодиод платы
 
-## Сборка проекта (Build)
+| Светодиод | Состояние |
+|---|---|
+| мигает 5 раз в секунду | нет кадров от модуля, идёт поиск |
+| мигает раз в 2 секунды | кадры есть, но ПК их не принимает |
+| горит | кадры передаются на ПК |
 
-В том же терминале выполните:
-
-```powershell
-cmake --build --preset app-debug
-```
-
-После успешной сборки бинарные файлы будут находиться в:
-
-```
-build/debug
-```
-
-## Настройка IntelliSense в VS Code
-
-Чтобы корректно работала подсветка и автодополнение:
-
-1. Нажмите `Ctrl + Shift + P`
-2. Выберите `C/C++: Edit Configurations (UI)`
-3. Откройте раздел **Advanced settings**
-4. В поле **Compile Commands** укажите:
+## Структура
 
 ```
-${workspaceFolder}/build/debug/compile_commands.json
+src/              прошивка: главный цикл, модуль, связь с ПК, светодиоды
+libs/stm/         библиотека периферии STM32F303: тактирование, UART, USB, RTT
+libs/libopencm3/  используемая часть libopencm3 (LGPL-3.0)
+tests/            тест протоколов, собирается для ПК
+cmake/            загрузка инструментов, компилятор, прошивка
+openocd/          настройки ST-LINK и описание регистров для отладчика
 ```
 
-Сохраните изменения.
-
-## VS Code не видит Ninja / Make / Toolchain / Printf
-
-Если инструмент доступен в обычном PowerShell, но не работает в VS Code:
-
-1. Нажмите `Ctrl + Shift + P`
-2. Выберите `Preferences: Open User Settings (JSON)`
-3. Добавьте в конец файла:
-
-```json
-"terminal.integrated.env.windows": {
-    "PATH": "${env:PATH};C:\\Program Files\\Git\\usr\\bin;C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin;C:\\Users\\Omen\\AppData\\Local\\Microsoft\\WinGet\\Links"
-}
-```
-
-> Несколько путей разделяются символом `;`  
-> После изменений перезапустите VS Code.  
-> Имейте ввиду, что ваши пути могут отличаться от указанных выше
+Форматы пакетов описаны в `src/SensorProtocol.h` (модуль) и `src/PcProtocol.h` (ПК).
